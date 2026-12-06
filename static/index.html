@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Churn Predictor</title>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#16202c;--mute:#667085;--line:#e4e7ec;--brand:#2f5bea;--low:#12a150;--med:#e8a100;--high:#d92d20}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:20px} header p{margin:4px 0 0;color:#b7c0cc;font-size:13px}
+  nav{display:flex;gap:4px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{border:0;background:none;padding:14px 14px;font-size:14px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--brand);border-color:var(--brand);font-weight:600}
+  main{max-width:1100px;margin:0 auto;padding:24px}
+  .grid{display:grid;gap:20px;grid-template-columns:1.1fr 1fr}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .card h3{margin:0 0 14px;font-size:15px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.fields{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+  select,input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  input[type=range]{width:100%}
+  .full{grid-column:1/-1}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:14px}
+  .btn:disabled{opacity:.6}
+  .btn.alt{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi b{display:block;font-size:22px;margin-top:2px}
+  .kpi span{font-size:12px;color:var(--mute)}
+  ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--mute);font-weight:600}
+  .bar{height:8px;background:#eef1f5;border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%}
+  .muted{color:var(--mute);font-size:13px}
+  .err{background:#fef3f2;color:#b42318;border:1px solid #fecdca;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:12px}
+  img.fig{width:100%;border:1px solid var(--line);border-radius:8px}
+  .factor{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useMemo} = React;
+const COLORS = ["#2f5bea","#e8590c","#12a150","#9c36b5","#0c8599","#c92a2a"];
+const TIER_COLOR = {Low:"var(--low)", Medium:"var(--med)", High:"var(--high)"};
+const pct = x => (x*100).toFixed(1)+"%";
+const money = x => "$" + Number(x).toLocaleString(undefined,{maximumFractionDigits:0});
+
+const DEFAULTS = {
+  SeniorCitizen:0, tenure:5, MonthlyCharges:85, gender:"Male", Partner:"No", Dependents:"No",
+  PhoneService:"Yes", MultipleLines:"No", InternetService:"Fiber optic", OnlineSecurity:"No",
+  OnlineBackup:"No", DeviceProtection:"No", TechSupport:"No", StreamingTV:"Yes", StreamingMovies:"Yes",
+  Contract:"Month-to-month", PaperlessBilling:"Yes", PaymentMethod:"Electronic check"
+};
+
+function Gauge({p, tier}){
+  const a = Math.PI*(1-p), r=80, cx=100, cy=100;
+  const x = cx + r*Math.cos(a), y = cy - r*Math.sin(a);
+  return (
+    <svg viewBox="0 0 200 120" width="100%" style={{maxWidth:280}}>
+      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#eef1f5" strokeWidth="16" strokeLinecap="round"/>
+      <path d={`M20 100 A80 80 0 0 1 ${x} ${y}`} fill="none" stroke={TIER_COLOR[tier]} strokeWidth="16" strokeLinecap="round"/>
+      <text x="100" y="98" textAnchor="middle" fontSize="28" fontWeight="700" fill="#16202c">{(p*100).toFixed(0)}%</text>
+      <text x="100" y="115" textAnchor="middle" fontSize="10" fill="#667085">churn probability</text>
+    </svg>
+  );
+}
+
+function Select({name, opts, form, set}){
+  return <div><label>{name}</label>
+    <select value={form[name]} onChange={e=>set({...form,[name]:e.target.value})}>
+      {opts.map(o=><option key={o}>{o}</option>)}
+    </select></div>;
+}
+
+function Predict({meta}){
+  const [form,setForm] = useState(DEFAULTS);
+  const [res,setRes] = useState(null);
+  const [err,setErr] = useState("");
+  const [busy,setBusy] = useState(false);
+  const o = meta.options;
+  const submit = async ()=>{
+    setBusy(true); setErr("");
+    try{
+      const r = await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+      const j = await r.json();
+      if(!r.ok) throw new Error(j.error||"Request failed");
+      setRes(j);
+    }catch(e){ setErr(e.message); setRes(null); }
+    setBusy(false);
+  };
+  const cats = ["gender","Partner","Dependents","PhoneService","MultipleLines","InternetService","OnlineSecurity",
+                "OnlineBackup","DeviceProtection","TechSupport","StreamingTV","StreamingMovies","Contract","PaperlessBilling","PaymentMethod"];
+  return (
+    <div className="grid">
+      <div className="card">
+        <h3>Customer details</h3>
+        <div className="fields">
+          <div className="full"><label>Tenure: {form.tenure} months</label>
+            <input type="range" min="0" max="72" value={form.tenure} onChange={e=>setForm({...form,tenure:+e.target.value})}/></div>
+          <div className="full"><label>Monthly charges: {Number(form.MonthlyCharges).toFixed(0)}</label>
+            <input type="range" min="18" max="120" value={form.MonthlyCharges} onChange={e=>setForm({...form,MonthlyCharges:+e.target.value})}/></div>
+          <div><label>Senior citizen</label>
+            <select value={form.SeniorCitizen} onChange={e=>setForm({...form,SeniorCitizen:+e.target.value})}>
+              <option value={0}>No</option><option value={1}>Yes</option></select></div>
+          {cats.map(c=><Select key={c} name={c} opts={o[c]} form={form} set={setForm}/>)}
+        </div>
+        <button className="btn" onClick={submit} disabled={busy}>{busy?"Predicting…":"Predict churn risk"}</button>
+        {err && <div className="err">{err}</div>}
+      </div>
+      <div className="card">
+        <h3>Prediction</h3>
+        {!res && <p className="muted">Fill in the customer profile and press <b>Predict churn risk</b>. Defaults describe a typical high-risk customer.</p>}
+        {res && <>
+          <div style={{textAlign:"center"}}>
+            <Gauge p={res.probability} tier={res.risk_tier}/>
+            <div><span className="pill" style={{background:TIER_COLOR[res.risk_tier]}}>{res.risk_tier} risk</span>
+              <span className="muted" style={{marginLeft:8}}>{res.will_churn?"Likely to churn":"Likely to stay"} (decision threshold {res.threshold})</span></div>
+          </div>
+          <div className="kpis" style={{marginTop:16}}>
+            <div className="kpi"><span>12-month revenue at risk</span><b>{money(res.revenue_at_risk_12m)}</b></div>
+            <div className="kpi"><span>Est. value to date</span><b>{money(res.estimated_value_to_date)}</b></div>
+          </div>
+          <p style={{fontSize:14,margin:"8px 0"}}><b>Segment:</b> {res.segment.name} <span className="muted">({pct(res.segment.segment_churn_rate)} of this segment churns)</span></p>
+          <h3 style={{marginTop:16}}>Why this score</h3>
+          {res.risk_factors.map(f=><div className="factor" key={f.factor}><span>↑ {f.factor}</span><span style={{color:"var(--high)"}}>raises risk</span></div>)}
+          {res.protective_factors.map(f=><div className="factor" key={f.factor}><span>↓ {f.factor}</span><span style={{color:"var(--low)"}}>lowers risk</span></div>)}
+          <h3 style={{marginTop:16}}>Suggested retention actions</h3>
+          <ul>{res.recommendations.map(r=><li key={r}>{r}</li>)}</ul>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function Segments(){
+  const [d,setD] = useState(null);
+  useEffect(()=>{fetch("/api/segments").then(r=>r.json()).then(setD)},[]);
+  if(!d) return <p className="muted">Loading…</p>;
+  const xs=d.points.map(p=>p.x), ys=d.points.map(p=>p.y);
+  const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+  const sx=x=>30+(x-x0)/(x1-x0)*540, sy=y=>270-(y-y0)/(y1-y0)*250;
+  const maxRisk=Math.max(...d.profiles.map(p=>p.revenue_at_risk_12m));
+  return <>
+    <div className="grid">
+      <div className="card"><h3>Customer segments (K-Means, k={d.k}, PCA view)</h3>
+        <svg viewBox="0 0 600 290" width="100%">
+          {d.points.map((p,i)=><circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="2.6" fill={COLORS[p.s%6]} opacity=".55"/>)}
+          <text x="300" y="288" textAnchor="middle" fontSize="11" fill="#667085">PC1 ({pct(d.pca_explained_variance[0])} variance)</text>
+        </svg>
+        <p className="muted">Silhouette score by k: {Object.entries(d.silhouette).map(([k,v])=>`k=${k}: ${v}`).join(" · ")}</p>
+      </div>
+      <div className="card"><h3>Revenue at risk by segment (12 months)</h3>
+        {d.profiles.map(p=><div key={p.id} style={{marginBottom:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
+            <span><i style={{display:"inline-block",width:10,height:10,borderRadius:99,background:COLORS[p.id%6],marginRight:6}}/>{p.name}</span>
+            <b>{money(p.revenue_at_risk_12m)}</b></div>
+          <div className="bar"><i style={{width:(p.revenue_at_risk_12m/maxRisk*100)+"%",background:COLORS[p.id%6]}}/></div></div>)}
+      </div>
+    </div>
+    <div className="card" style={{marginTop:20,overflowX:"auto"}}><h3>Segment profiles</h3>
+      <table><thead><tr><th>Segment</th><th>Customers</th><th>Churn rate</th><th>Avg tenure</th><th>Avg monthly</th><th>Avg services</th></tr></thead>
+        <tbody>{d.profiles.map(p=><tr key={p.id}><td><b>{p.name}</b></td><td>{p.customers}</td><td>{pct(p.churn_rate)}</td><td>{p.avg_tenure} mo</td><td>{p.avg_monthly}</td><td>{p.avg_services}</td></tr>)}</tbody></table>
+    </div>
+  </>;
+}
+
+function Performance({meta}){
+  const m = meta.metrics;
+  return <>
+    <div className="kpis">
+      <div className="kpi"><span>Selected model</span><b style={{fontSize:16}}>{m.selected_model}</b></div>
+      <div className="kpi"><span>Test ROC-AUC</span><b>{m.test.roc_auc}</b></div>
+      <div className="kpi"><span>Recall (churners caught)</span><b>{pct(m.test.recall)}</b></div>
+      <div className="kpi"><span>Precision</span><b>{pct(m.test.precision)}</b></div>
+      <div className="kpi"><span>F1 / Accuracy</span><b>{m.test.f1} / {pct(m.test.accuracy)}</b></div>
+    </div>
+    <div className="grid">
+      <div className="card"><h3>Model comparison (5-fold CV on train, then held-out test)</h3>
+        <table><thead><tr><th>Model</th><th>CV AUC</th><th>Test AUC</th></tr></thead>
+          <tbody>{Object.entries(m.models).map(([k,v])=><tr key={k}><td>{k}</td><td>{v.cv_roc_auc}</td><td>{v.test_roc_auc}</td></tr>)}</tbody></table>
+        <p className="muted">Class imbalance (~{pct(m.churn_rate)} churners) handled with balanced class weights and a tuned decision threshold ({m.threshold}) instead of the default 0.5.</p>
+        <h3 style={{marginTop:16}}>Top churn drivers</h3>
+        {Object.entries(m.top_drivers).map(([k,v])=><div key={k} style={{marginBottom:8}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}><span>{k}</span><span className="muted">{v}</span></div>
+          <div className="bar"><i style={{width:(v/Math.max(...Object.values(m.top_drivers))*100)+"%",background:"var(--brand)"}}/></div></div>)}
+      </div>
+      <div className="card"><h3>ROC curves</h3><img className="fig" src="/static/02_roc.png"/>
+        <h3 style={{marginTop:16}}>Confusion matrix</h3><img className="fig" src="/static/03_confusion.png"/></div>
+    </div>
+    <div className="card" style={{marginTop:20}}><h3>Exploratory analysis</h3><img className="fig" src="/static/01_eda.png"/></div>
+  </>;
+}
+
+function Forecast(){
+  const [d,setD]=useState(null);
+  useEffect(()=>{fetch("/api/forecast").then(r=>r.json()).then(setD)},[]);
+  if(!d) return <p className="muted">Loading…</p>;
+  const all=[...d.history,...d.forecast];
+  const maxY=Math.max(...all.map(p=>p.hi??p.rate))*1.1, minT=1, maxT=d.forecast[d.forecast.length-1].tenure;
+  const sx=t=>40+(t-minT)/(maxT-minT)*540, sy=y=>260-y/maxY*240;
+  const line=a=>a.map((p,i)=>(i?"L":"M")+sx(p.tenure)+" "+sy(p.rate)).join(" ");
+  const band="M"+d.forecast.map(p=>sx(p.tenure)+" "+sy(p.hi)).join(" L")+" L"+[...d.forecast].reverse().map(p=>sx(p.tenure)+" "+sy(p.lo)).join(" L")+" Z";
+  return <div className="card"><h3>ARIMA{JSON.stringify(d.order).replace("[","(").replace("]",")")} forecast of churn rate across tenure months</h3>
+    <svg viewBox="0 0 600 290" width="100%">
+      <path d={band} fill="#d92d20" opacity=".15"/>
+      <path d={line(d.history)} fill="none" stroke="#2f5bea" strokeWidth="2"/>
+      <path d={line(d.forecast)} fill="none" stroke="#d92d20" strokeWidth="2" strokeDasharray="5 4"/>
+      <text x="300" y="285" textAnchor="middle" fontSize="11" fill="#667085">Customer tenure (months)</text>
+    </svg>
+    <p className="muted">Hold-out MAE: ARIMA {d.holdout_mae} vs naive {d.naive_mae}. The dataset has no calendar dates, so the series is indexed by customer tenure, not by calendar time.</p></div>;
+}
+
+function Batch(){
+  const [busy,setBusy]=useState(false), [err,setErr]=useState("");
+  const upload=async e=>{
+    const f=e.target.files[0]; if(!f) return; setBusy(true); setErr("");
+    const fd=new FormData(); fd.append("file",f);
+    try{
+      const r=await fetch("/api/batch",{method:"POST",body:fd});
+      if(!r.ok){ throw new Error((await r.json()).error||"Failed"); }
+      const blob=await r.blob(); const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download="scored_customers.csv"; a.click();
+    }catch(x){ setErr(x.message); }
+    setBusy(false); e.target.value="";
+  };
+  return <div className="card" style={{maxWidth:600}}><h3>Batch scoring</h3>
+    <p className="muted">Upload a CSV with the original Telco columns (gender, SeniorCitizen, Partner, tenure, MonthlyCharges, Contract …). You get the same file back with <b>churn_probability</b>, <b>risk_tier</b> and <b>revenue_at_risk_12m</b>, sorted from highest to lowest risk.</p>
+    <input type="file" accept=".csv" onChange={upload} disabled={busy}/>
+    {busy&&<p className="muted">Scoring…</p>}{err&&<div className="err">{err}</div>}</div>;
+}
+
+function App(){
+  const [meta,setMeta]=useState(null), [tab,setTab]=useState("predict"), [fail,setFail]=useState(false);
+  useEffect(()=>{fetch("/api/meta").then(r=>r.json()).then(setMeta).catch(()=>setFail(true))},[]);
+  if(fail) return <main><div className="err">Could not reach the API.</div></main>;
+  if(!meta) return <main><p className="muted">Loading…</p></main>;
+  const tabs=[["predict","Predict"],["segments","Segments"],["perf","Model performance"],...(meta.has_forecast?[["forecast","Forecast"]]:[]),["batch","Batch scoring"]];
+  return <>
+    <header><h1>Customer Churn Prediction & Segmentation</h1>
+      <p>IBM Telco dataset · {meta.metrics.selected_model} · ROC-AUC {meta.metrics.test.roc_auc} on held-out data</p></header>
+    <nav>{tabs.map(([k,l])=><button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{l}</button>)}</nav>
+    <main>
+      {tab==="predict"&&<Predict meta={meta}/>}
+      {tab==="segments"&&<Segments/>}
+      {tab==="perf"&&<Performance meta={meta}/>}
+      {tab==="forecast"&&<Forecast/>}
+      {tab==="batch"&&<Batch/>}
+    </main>
+  </>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

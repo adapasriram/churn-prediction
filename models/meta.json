@@ -1,0 +1,142 @@
+{
+  "metrics": {
+    "selected_model": "Random Forest",
+    "threshold": 0.53,
+    "test": {
+      "roc_auc": 0.8443,
+      "accuracy": 0.7686,
+      "precision": 0.5467,
+      "recall": 0.7513,
+      "f1": 0.6329
+    },
+    "models": {
+      "Logistic Regression": {
+        "cv_roc_auc": 0.8458,
+        "test_roc_auc": 0.8416,
+        "best_params": {
+          "C": 0.1
+        }
+      },
+      "Decision Tree": {
+        "cv_roc_auc": 0.8293,
+        "test_roc_auc": 0.8337,
+        "best_params": {
+          "max_depth": 5,
+          "min_samples_leaf": 30
+        }
+      },
+      "Random Forest": {
+        "cv_roc_auc": 0.8481,
+        "test_roc_auc": 0.8443,
+        "best_params": {
+          "max_depth": 8,
+          "min_samples_leaf": 8
+        }
+      }
+    },
+    "n_train": 5634,
+    "n_test": 1409,
+    "churn_rate": 0.2654,
+    "top_drivers": {
+      "Contract": 0.0467,
+      "tenure": 0.0151,
+      "InternetService": 0.0148,
+      "tenure_group": 0.0086,
+      "TotalCharges": 0.0083,
+      "OnlineSecurity": 0.004,
+      "TechSupport": 0.0037,
+      "PaymentMethod": 0.0019,
+      "OnlineBackup": 0.001,
+      "StreamingTV": 0.0007
+    },
+    "value_model": {
+      "r2": 0.9008,
+      "mae": 575.92
+    },
+    "total_revenue_at_risk_12m": 2435245.0
+  },
+  "options": {
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "Partner": [
+      "No",
+      "Yes"
+    ],
+    "Dependents": [
+      "No",
+      "Yes"
+    ],
+    "PhoneService": [
+      "No",
+      "Yes"
+    ],
+    "MultipleLines": [
+      "No",
+      "No phone service",
+      "Yes"
+    ],
+    "InternetService": [
+      "DSL",
+      "Fiber optic",
+      "No"
+    ],
+    "OnlineSecurity": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "OnlineBackup": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "DeviceProtection": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "TechSupport": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "StreamingTV": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "StreamingMovies": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "Contract": [
+      "Month-to-month",
+      "One year",
+      "Two year"
+    ],
+    "PaperlessBilling": [
+      "No",
+      "Yes"
+    ],
+    "PaymentMethod": [
+      "Bank transfer (automatic)",
+      "Credit card (automatic)",
+      "Electronic check",
+      "Mailed check"
+    ]
+  },
+  "numeric_ranges": {
+    "tenure": [
+      0,
+      72
+    ],
+    "MonthlyCharges": [
+      18.25,
+      118.75
+    ]
+  },
+  "avg_total_by_tenure_hint": "TotalCharges is estimated as tenure x MonthlyCharges when not provided."
+}
